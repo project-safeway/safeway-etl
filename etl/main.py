@@ -54,21 +54,31 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="ETL de preços de combustíveis da ANP")
     parser.add_argument("--origem", help="URL direta ou caminho local da planilha")
     parser.add_argument("--pagina", help="URL da página da ANP (padrão: ANP_PAGINA_URL do .env)")
+    parser.add_argument(
+        "--produtos",
+        help="Lista de produtos separados por vírgula (padrão: combustíveis automotivos)",
+    )
     args = parser.parse_args(argv)
+
+    produtos = (
+        [p.strip() for p in args.produtos.split(",") if p.strip()]
+        if args.produtos
+        else None
+    )
 
     try:
         engine = get_engine()
         criar_tabelas(engine)
 
         if args.origem:
-            resumo = executar_pipeline(args.origem, engine)
+            resumo = executar_pipeline(args.origem, engine, produtos=produtos)
         else:
             pagina = args.pagina or os.getenv("ANP_PAGINA_URL")
             if not pagina:
                 raise ValueError(
                     "Informe --origem, --pagina ou defina ANP_PAGINA_URL no .env."
                 )
-            resumo = executar_semanal(pagina, engine)
+            resumo = executar_semanal(pagina, engine, produtos=produtos)
 
         logger.info("ETL finalizado com sucesso: %s", resumo)
         return 0

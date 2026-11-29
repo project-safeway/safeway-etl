@@ -197,11 +197,12 @@ def test_transformar_filtra_apenas_produtos_de_interesse():
         linha(),
         outro_posto(2, Produto="ETANOL"),
         outro_posto(3, Produto="DIESEL S10"),
-        outro_posto(4, Produto="GLP"),
+        outro_posto(4, Produto="GNV"),
+        outro_posto(5, Produto="GLP"),
     )
     resultado = transformar(df)
 
-    assert resultado["produto"].tolist() == ["GASOLINA COMUM"]
+    assert resultado["produto"].tolist() == ["GASOLINA COMUM", "ETANOL", "DIESEL S10", "GNV"]
 
 
 def test_transformar_aceita_lista_de_produtos_customizada():

@@ -35,12 +35,13 @@ def _posto(cnpj, municipio, estado, produto, preco):
 
 
 CSV = CABECALHO + (
-    # Dentro do escopo (Grande SP, gasolina; acento/caixa diferentes do config)
+    # Dentro do escopo (Grande SP, combustíveis automotivos; acento/caixa diferentes do config)
     _posto("11111111000111", "SÃO PAULO", "SAO PAULO", "GASOLINA COMUM", "5,79")
     + _posto("22222222000122", "SANTO ANDRE", "SAO PAULO", "GASOLINA ADITIVADA", "6,09")
-    # Fora do escopo: município, produto e estado
-    + _posto("33333333000133", "CAMPINAS", "SAO PAULO", "GASOLINA COMUM", "5,59")
     + _posto("44444444000144", "SAO PAULO", "SAO PAULO", "ETANOL", "4,19")
+    # Fora do escopo: município, produto (GLP) e estado
+    + _posto("33333333000133", "CAMPINAS", "SAO PAULO", "GASOLINA COMUM", "5,59")
+    + _posto("66666666000166", "SAO PAULO", "SAO PAULO", "GLP", "105,00")
     + _posto("55555555000155", "SANTA ISABEL", "PARA", "GASOLINA COMUM", "6,99")
 )
 
@@ -84,18 +85,18 @@ def test_pipeline_filtra_escopo_e_carrega_no_banco(csv_anp, engine):
     resumo = executar_pipeline(str(csv_anp), engine)
 
     assert resumo == {
-        "linhas_extraidas": 5,
-        "linhas_transformadas": 2,  # só Grande SP + gasolina
-        "linhas_carregadas": 2,
+        "linhas_extraidas": 6,
+        "linhas_transformadas": 3,  # Grande SP + combustíveis automotivos
+        "linhas_carregadas": 3,
     }
-    assert contar(engine) == 2
+    assert contar(engine) == 3
 
 
 def test_pipeline_rodado_duas_vezes_nao_duplica(csv_anp, engine):
     executar_pipeline(str(csv_anp), engine)
     executar_pipeline(str(csv_anp), engine)
 
-    assert contar(engine) == 2
+    assert contar(engine) == 3
 
 
 def test_pipeline_falha_quando_nada_sobra_apos_filtros(csv_anp, engine):
@@ -128,7 +129,19 @@ def test_main_com_origem_local_retorna_zero_e_grava(csv_anp, tmp_path, monkeypat
 
     assert codigo == 0
     eng = create_engine(f"sqlite:///{banco.as_posix()}")
-    assert contar(eng) == 2
+    assert contar(eng) == 3
+
+
+def test_main_aceita_filtro_produtos_via_cli(csv_anp, tmp_path, monkeypatch):
+    banco = tmp_path / "teste_cli.db"
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{banco.as_posix()}")
+
+    codigo = main_modulo.main(["--origem", str(csv_anp), "--produtos", "ETANOL"])
+
+    assert codigo == 0
+    eng = create_engine(f"sqlite:///{banco.as_posix()}")
+    assert contar(eng) == 1
 
 
 def test_main_sem_database_url_retorna_um(csv_anp, tmp_path, monkeypatch):
