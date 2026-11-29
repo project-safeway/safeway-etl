@@ -5,7 +5,9 @@ Rodar com:
     pytest tests/test_extract.py -v
 """
 
+import os
 import sys
+from datetime import datetime, timedelta
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -18,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from extract import (
     baixar_arquivo,
     encontrar_link_planilha,
+    limpar_arquivos_antigos,
     localizar_cabecalho,
     normalizar_coluna,
     padronizar_colunas,
@@ -281,3 +284,42 @@ def test_extrair_xlsx_com_titulos_passa_na_validacao(xlsx_com_titulos):
     df = extrair(str(xlsx_com_titulos))
 
     assert set(COLUNAS_ESPERADAS).issubset(df.columns)
+
+
+# ---------- Testes: retenção de arquivos em data/raw ----------
+
+def test_limpar_arquivos_antigos_remove_apenas_planilhas_expiradas(tmp_path):
+    agora = datetime(2026, 11, 29, 12, 0, 0)
+    antigo_csv = tmp_path / "anp_precos_20261001.csv"
+    antigo_xlsx = tmp_path / "anp_precos_20261010.xlsx"
+    recente_xlsx = tmp_path / "anp_precos_20261120.xlsx"
+    outro_arquivo = tmp_path / ".gitkeep"
+
+    for arq in (antigo_csv, antigo_xlsx, recente_xlsx, outro_arquivo):
+        arq.write_text("conteudo", encoding="utf-8")
+
+    ts_antigo = (agora - timedelta(days=40)).timestamp()
+    ts_recente = (agora - timedelta(days=5)).timestamp()
+    os.utime(antigo_csv, (ts_antigo, ts_antigo))
+    os.utime(antigo_xlsx, (ts_antigo, ts_antigo))
+    os.utime(outro_arquivo, (ts_antigo, ts_antigo))
+    os.utime(recente_xlsx, (ts_recente, ts_recente))
+
+    removidos = limpar_arquivos_antigos(tmp_path, dias_retencao=30, agora=agora)
+
+    assert removidos == 2
+    assert not antigo_csv.exists()
+    assert not antigo_xlsx.exists()
+    assert recente_xlsx.exists()
+    assert outro_arquivo.exists()
+
+
+def test_limpar_arquivos_antigos_desativado_quando_dias_zero(tmp_path):
+    antigo = tmp_path / "anp_precos_antigo.csv"
+    antigo.write_text("x", encoding="utf-8")
+    ts_antigo = (datetime(2026, 11, 29) - timedelta(days=100)).timestamp()
+    os.utime(antigo, (ts_antigo, ts_antigo))
+
+    assert limpar_arquivos_antigos(tmp_path, dias_retencao=0) == 0
+    assert antigo.exists()
+

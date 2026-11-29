@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 from dotenv import load_dotenv  # noqa: E402
 
 from db import criar_tabelas, get_engine  # noqa: E402
+from extract import limpar_arquivos_antigos  # noqa: E402
 from pipeline import executar_pipeline, executar_semanal  # noqa: E402
 
 logger = logging.getLogger("main")
@@ -58,6 +59,12 @@ def main(argv: list[str] | None = None) -> int:
         "--produtos",
         help="Lista de produtos separados por vírgula (padrão: combustíveis automotivos)",
     )
+    parser.add_argument(
+        "--dias-retencao",
+        type=int,
+        default=int(os.getenv("RAW_RETENTION_DAYS", "30")),
+        help="Dias de retenção para arquivos em data/raw (0 desativa limpeza; padrão: 30)",
+    )
     args = parser.parse_args(argv)
 
     produtos = (
@@ -80,6 +87,7 @@ def main(argv: list[str] | None = None) -> int:
                 )
             resumo = executar_semanal(pagina, engine, produtos=produtos)
 
+        limpar_arquivos_antigos(dias_retencao=args.dias_retencao)
         logger.info("ETL finalizado com sucesso: %s", resumo)
         return 0
     except Exception:

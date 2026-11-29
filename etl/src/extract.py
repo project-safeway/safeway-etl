@@ -23,7 +23,7 @@ from __future__ import annotations
 import logging
 import re
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pandas as pd
 import requests
@@ -119,6 +119,38 @@ def baixar_arquivo(url: str, pasta_destino: str | Path = "data/raw") -> Path:
     caminho_destino.write_bytes(resposta.content)
     logger.info("Arquivo salvo em: %s", caminho_destino)
     return caminho_destino
+
+
+def limpar_arquivos_antigos(
+    pasta_raw: str | Path = "data/raw",
+    dias_retencao: int = 30,
+    agora: datetime | None = None,
+) -> int:
+    """
+    Remove arquivos CSV/XLSX antigos de `pasta_raw` com mtime anterior a
+    `agora - dias_retencao`. Valores <= 0 desativam a limpeza.
+    """
+    if dias_retencao <= 0:
+        return 0
+
+    pasta = Path(pasta_raw)
+    if not pasta.exists() or not pasta.is_dir():
+        return 0
+
+    referencia = agora or datetime.now()
+    limite_ts = (referencia - timedelta(days=dias_retencao)).timestamp()
+    removidos = 0
+
+    for arquivo in pasta.iterdir():
+        if not arquivo.is_file() or arquivo.suffix.lower() not in {".csv", ".xlsx"}:
+            continue
+        if arquivo.stat().st_mtime < limite_ts:
+            arquivo.unlink(missing_ok=True)
+            removidos += 1
+
+    if removidos:
+        logger.info("Limpeza de raw removeu %d arquivo(s) mais antigo(s) que %d dias.", removidos, dias_retencao)
+    return removidos
 
 
 def normalizar_coluna(nome) -> str:
