@@ -38,8 +38,18 @@ RENOMEAR_COLUNAS = {
     "Data da Coleta": "data_coleta",
 }
 
-# A planilha traz "GASOLINA COMUM"; "GASOLINA" fica por compatibilidade.
-PRODUTOS_PADRAO = ["GASOLINA", "GASOLINA COMUM", "GASOLINA ADITIVADA"]
+# Combustíveis automotivos de interesse (alinhados com safeway-ia-api/app/combustiveis.py).
+# "GASOLINA" e "DIESEL" ficam por compatibilidade com variações de layout da ANP.
+PRODUTOS_PADRAO = [
+    "GASOLINA",
+    "GASOLINA COMUM",
+    "GASOLINA ADITIVADA",
+    "ETANOL",
+    "DIESEL",
+    "DIESEL S10",
+    "DIESEL S500",
+    "GNV",
+]
 
 COLUNAS_TEXTO = ["razao", "fantasia", "logradouro", "complemento", "bairro",
                  "municipio", "estado", "bandeira", "produto", "unidade_medida"]
