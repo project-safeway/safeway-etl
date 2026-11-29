@@ -155,9 +155,13 @@ def transformar(
     if estado:
         out = out[out["estado"] == para_sigla_uf(estado)].copy()
 
+    # Grava município já normalizado (maiúsculo, sem acento e sem espaços extras)
+    # para manter consistência entre coletas e usar diretamente ix_municipio_produto_data.
+    out["municipio"] = out["municipio"].map(normalizar_texto)
+
     if municipios:
         alvo = {normalizar_texto(m) for m in municipios}
-        out = out[out["municipio"].map(normalizar_texto).isin(alvo)].copy()
+        out = out[out["municipio"].isin(alvo)].copy()
 
     sem_fantasia = (out["fantasia"].isna() | (out["fantasia"] == "")).fillna(True).astype(bool)
     out["revenda"] = out["fantasia"].where(~sem_fantasia, out["razao"])

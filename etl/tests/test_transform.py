@@ -262,7 +262,17 @@ def test_transformar_filtra_por_municipios_ignorando_acento_e_caixa():
     )
     resultado = transformar(df, municipios=["São Paulo", "Santo André"])
 
-    assert sorted(resultado["municipio"].tolist()) == ["SANTO ANDRE", "SÃO PAULO"]
+    assert sorted(resultado["municipio"].tolist()) == ["SANTO ANDRE", "SAO PAULO"]
+
+
+def test_transformar_grava_municipio_sem_acento_para_consistencia_no_banco():
+    df = df_bruto(
+        linha(Municipio="  São   Caetano do Sul "),
+        outro_posto(2, Municipio="Ribeirão Pires"),
+    )
+    resultado = transformar(df)
+
+    assert resultado["municipio"].tolist() == ["SAO CAETANO DO SUL", "RIBEIRAO PIRES"]
 
 
 def test_transformar_filtra_por_estado_aceitando_sigla_ou_nome():
